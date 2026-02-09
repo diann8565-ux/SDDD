@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 text-center mb-5">
+        <h1 class="display-5">Sistem Analisis Clustering Transaksi Pestisida</h1>
+        <p class="lead text-muted">Metodologi Data Mining menggunakan Hierarchical Agglomerative Clustering (HAC) & K-Medoids</p>
+        <a href="/upload" class="btn btn-primary btn-lg px-5 mt-3">Mulai Penelitian Baru</a>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light fw-bold">Alur Proses Penelitian</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center text-center">
+                    <div class="px-3">
+                        <div class="fs-1">📂</div>
+                        <div>Upload Dataset</div>
+                        <small class="text-muted">CSV/XLSX (Cleaned)</small>
+                    </div>
+                    <div class="fs-3 text-muted">→</div>
+                    <div class="px-3">
+                        <div class="fs-1">⚙️</div>
+                        <div>Preprocessing</div>
+                        <small class="text-muted">Mapping & Scaling</small>
+                    </div>
+                    <div class="fs-3 text-muted">→</div>
+                    <div class="px-3">
+                        <div class="fs-1">🌳</div>
+                        <div>HAC</div>
+                        <small class="text-muted">Single Linkage → Optimal K</small>
+                    </div>
+                    <div class="fs-3 text-muted">→</div>
+                    <div class="px-3">
+                        <div class="fs-1">🎯</div>
+                        <div>K-Medoids</div>
+                        <small class="text-muted">Clustering Final</small>
+                    </div>
+                    <div class="fs-3 text-muted">→</div>
+                    <div class="px-3">
+                        <div class="fs-1">📊</div>
+                        <div>Analisis</div>
+                        <small class="text-muted">Visualisasi & Evaluasi</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <h3>Riwayat Penelitian</h3>
+        {% if results %}
+        <div class="table-responsive">
+            <table class="table table-hover bg-white shadow-sm rounded">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Dataset</th>
+                        <th>Optimal K</th>
+                        <th>HAC Silhouette</th>
+                        <th>K-Medoids Silhouette</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for res in results %}
+                    <tr>
+                        <td>{{ res.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>Dataset #{{ res.dataset_id }}</td>
+                        <td>{{ res.hac_k }}</td>
+                        <td>{{ "%.4f"|format(res.hac_silhouette) }}</td>
+                        <td>{{ "%.4f"|format(res.kmedoids_silhouette) }}</td>
+                        <td>
+                            <a href="{{ url_for('results', result_id=res.id) }}" class="btn btn-sm btn-outline-primary">Lihat Detail</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-warning text-center">Belum ada hasil penelitian. Silakan unggah dataset baru.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

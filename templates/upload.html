@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Unggah Dataset Transaksi</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    <div class="mb-4">
+                        <label for="file" class="form-label">Pilih File Dataset (CSV atau Excel)</label>
+                        <input class="form-control" type="file" id="file" name="file" accept=".csv, .xlsx" required>
+                        <div class="form-text">
+                            Sistem hanya menggunakan kolom: <strong>Jenis Pestisida</strong>, <strong>Packaging</strong>, dan <strong>Volume (L/KG)</strong>. Kolom lain akan diabaikan.
+                        </div>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Unggah & Lanjut ke Preprocessing</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

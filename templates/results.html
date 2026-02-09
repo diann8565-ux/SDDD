@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Hasil & Analisis Clustering</h2>
+    <a href="/" class="btn btn-outline-secondary">Kembali ke Home</a>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-primary mb-3">
+            <div class="card-header">Optimal K (Jumlah Cluster)</div>
+            <div class="card-body">
+                <h1 class="card-title text-center display-4">{{ result.hac_k }}</h1>
+                <p class="card-text text-center">Ditentukan via HAC Dendrogram</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-success mb-3">
+            <div class="card-header">HAC Silhouette Score</div>
+            <div class="card-body">
+                <h1 class="card-title text-center display-4">{{ "%.3f"|format(result.hac_silhouette) }}</h1>
+                <p class="card-text text-center">Kualitas Cluster HAC</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-info mb-3">
+            <div class="card-header">K-Medoids Silhouette Score</div>
+            <div class="card-body">
+                <h1 class="card-title text-center display-4">{{ "%.3f"|format(result.kmedoids_silhouette) }}</h1>
+                <p class="card-text text-center">Kualitas Cluster K-Medoids</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabs for Navigation -->
+<ul class="nav nav-tabs mb-3" id="resultTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="hac-tab" data-bs-toggle="tab" data-bs-target="#hac" type="button" role="tab">1. Analisis HAC (Dendrogram)</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="compare-tab" data-bs-toggle="tab" data-bs-target="#compare" type="button" role="tab">2. Perbandingan & Distribusi</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary" type="button" role="tab">3. Ringkasan Cluster</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="docs-tab" data-bs-toggle="tab" data-bs-target="#docs" type="button" role="tab">4. Dokumentasi Sistem</button>
+    </li>
+</ul>
+
+<div class="tab-content" id="resultTabsContent">
+    
+    <!-- HAC Tab -->
+    <div class="tab-pane fade show active" id="hac" role="tabpanel">
+        <div class="card">
+            <div class="card-body text-center overflow-auto">
+                <h4 class="card-title">Dendrogram Hierarchical Clustering</h4>
+                <p class="text-muted">Visualisasi struktur hierarki cluster (Simplified SVG)</p>
+                <div class="mb-2">
+                    <a class="btn btn-outline-secondary btn-sm" download="dendrogram.svg" href="{{ result.hac_img_dendrogram }}">Unduh Dendrogram</a>
+                </div>
+                <img src="{{ result.hac_img_dendrogram }}" class="plot-img" style="max-height: 500px; width: auto;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Comparison Tab -->
+    <div class="tab-pane fade" id="compare" role="tabpanel">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header">Distribusi Anggota Cluster (K-Medoids) - Bar Chart</div>
+                    <div class="card-body">
+                        <canvas id="kmedBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header">Proporsi Cluster (K-Medoids) - Pie Chart</div>
+                    <div class="card-body">
+                        <canvas id="kmedPieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="alert alert-secondary">
+            <h5>Analisis Deskriptif:</h5>
+            <p>Cluster yang terbentuk menunjukkan adanya pola pembelian yang berbeda berdasarkan jenis produk dan volume.
+            Algoritma HAC digunakan untuk menentukan jumlah cluster yang paling natural ({{ result.hac_k }}), yang kemudian digunakan oleh K-Medoids untuk menemukan pusat cluster yang representatif.</p>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">Metrik Lanjutan (HAC)</div>
+                        <div class="card-body">
+                            <ul class="list-unstyled mb-0">
+                                <li>Davies-Bouldin: <strong id="dbi_hac">-</strong></li>
+                                <li>Calinski-Harabasz: <strong id="ch_hac">-</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">Metrik Lanjutan (K-Medoids)</div>
+                        <div class="card-body">
+                            <ul class="list-unstyled mb-0">
+                                <li>Davies-Bouldin: <strong id="dbi_kmed">-</strong></li>
+                                <li>Calinski-Harabasz: <strong id="ch_kmed">-</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const chartData = {{ chart_data|tojson }};
+    
+    // Prepare Data
+    const labels = Object.keys(chartData.kmed_counts).map(k => 'Cluster ' + k);
+    const dataValues = Object.values(chartData.kmed_counts);
+    const bgColors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'];
+
+    // Bar Chart
+    new Chart(document.getElementById('kmedBarChart'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Jumlah Anggota',
+                data: dataValues,
+                backgroundColor: bgColors,
+                borderWidth: 1
+            }]
+        },
+        options: { scales: { y: { beginAtZero: true } } }
+    });
+
+    // Pie Chart
+    new Chart(document.getElementById('kmedPieChart'), {
+        type: 'pie',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: dataValues,
+                backgroundColor: bgColors,
+            }]
+        }
+    });
+    // Advanced metrics
+    const m = chartData.metrics || {};
+    document.getElementById('dbi_hac').innerText = (m.dbi_hac !== undefined ? m.dbi_hac.toFixed(3) : '-');
+    document.getElementById('ch_hac').innerText = (m.ch_hac !== undefined ? m.ch_hac.toFixed(3) : '-');
+    document.getElementById('dbi_kmed').innerText = (m.dbi_kmed !== undefined ? m.dbi_kmed.toFixed(3) : '-');
+    document.getElementById('ch_kmed').innerText = (m.ch_kmed !== undefined ? m.ch_kmed.toFixed(3) : '-');
+</script>
+
+<!-- Summary Tab -->
+<div class="tab-pane fade" id="summary" role="tabpanel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Ringkasan Karakteristik Cluster</h4>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('download_summary', result_id=result.id) }}">Unduh Ringkasan (CSV)</a>
+    </div>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header bg-success text-white">HAC</div>
+                <div class="card-body">
+                    {% for cid, info in summary_hac.items() %}
+                    <div class="border rounded p-2 mb-2">
+                        <div class="d-flex justify-content-between">
+                            <strong>Cluster {{ cid }}</strong>
+                            <span class="badge bg-secondary">{{ info.count }} items</span>
+                        </div>
+                        <div>Rata-rata Volume: <strong>{{ "%.3f"|format(info.mean_volume) }}</strong></div>
+                        <div class="mt-1">Top Jenis:
+                            {% for a,b in info.top_jenis %}
+                              <span class="badge bg-primary me-1">{{ a }} ({{ b }})</span>
+                            {% endfor %}
+                        </div>
+                        <div class="mt-1">Top Packaging:
+                            {% for a,b in info.top_pack %}
+                              <span class="badge bg-info text-dark me-1">{{ a }} ({{ b }})</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header bg-info text-white">K-Medoids</div>
+                <div class="card-body">
+                    {% for cid, info in summary_kmed.items() %}
+                    <div class="border rounded p-2 mb-2">
+                        <div class="d-flex justify-content-between">
+                            <strong>Cluster {{ cid }}</strong>
+                            <span class="badge bg-secondary">{{ info.count }} items</span>
+                        </div>
+                        <div>Rata-rata Volume: <strong>{{ "%.3f"|format(info.mean_volume) }}</strong></div>
+                        <div class="mt-1">Top Jenis:
+                            {% for a,b in info.top_jenis %}
+                              <span class="badge bg-primary me-1">{{ a }} ({{ b }})</span>
+                            {% endfor %}
+                        </div>
+                        <div class="mt-1">Top Packaging:
+                            {% for a,b in info.top_pack %}
+                              <span class="badge bg-info text-dark me-1">{{ a }} ({{ b }})</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Documentation Tab -->
+<div class="tab-pane fade" id="docs" role="tabpanel">
+    <div class="card">
+        <div class="card-header">Dokumentasi Sistem</div>
+        <div class="card-body">
+            <h5>Tujuan</h5>
+            <p>Sistem melakukan clustering transaksi pestisida menggunakan HAC (eksplorasi hierarki, penentuan K) dan K-Medoids (cluster final dengan medoid).</p>
+            <h5>Alur Proses</h5>
+            <ol>
+                <li>Upload dataset CSV/XLSX.</li>
+                <li>Preprocessing: pilih kolom Jenis Pestisida, Packaging, Volume (L/KG); one-hot kategorikal; scaling numerik.</li>
+                <li>HAC Single Linkage + Euclidean: cari K optimal via Silhouette scan.</li>
+                <li>K-Medoids menggunakan K dari HAC.</li>
+                <li>Visualisasi dan analisis (distribusi, metrik lanjutan, ringkasan cluster).</li>
+            </ol>
+            <h5>Asumsi Data</h5>
+            <ul>
+                <li>Nilai kosong diperlakukan aman (imputasi dan normalisasi).</li>
+                <li>Nama kolom dipetakan otomatis ke tiga kolom inti.</li>
+            </ul>
+            <h5>Metrik Evaluasi</h5>
+            <ul>
+                <li>Silhouette Score: -1 s/d 1 (semakin tinggi semakin baik).</li>
+                <li>Davies-Bouldin Index: semakin kecil semakin baik.</li>
+                <li>Calinski-Harabasz: semakin besar semakin baik.</li>
+            </ul>
+            <h5>Catatan Reproducibility</h5>
+            <p>K-Medoids menggunakan inisialisasi deterministik (seed) untuk konsistensi hasil.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

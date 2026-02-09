@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h2 class="mb-0">Training Model</h2>
+            <div class="btn-group">
+                <form method="post" class="d-inline">
+                    <input type="hidden" name="mode" value="quick">
+                    <button type="submit" class="btn btn-success">
+                        🚀 Proses Cepat
+                    </button>
+                </form>
+                <button class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#advancedPanel">
+                    ⚙️ Mode Lanjutan
+                </button>
+            </div>
+        </div>
+
+        <div class="alert alert-info">
+            Sistem hanya menggunakan tiga fitur penting: <strong>Jenis Pestisida</strong>, <strong>Packaging</strong>, dan <strong>Volume (L/KG)</strong>. Kolom lain diabaikan untuk fokus pada analisis cluster transaksi pestisida.
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">Dataset Preview (ringkas)</div>
+            <div class="card-body overflow-auto" style="max-height: 400px;">
+                {{ preview|safe }}
+            </div>
+        </div>
+
+        <div class="collapse" id="advancedPanel">
+            <div class="card mb-4">
+                <div class="card-header bg-dark text-white">Pengaturan Mode Lanjutan</div>
+                <div class="card-body">
+                    <form method="post">
+                        <input type="hidden" name="mode" value="advanced">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <label class="form-label">Override K (opsional)</label>
+                                <input type="number" min="2" class="form-control" name="k_override" placeholder="Misal: 3">
+                                <div class="form-text">Jika diisi, sistem akan menggunakan K ini untuk K-Medoids.</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Scan K Maksimal (Silhouette)</label>
+                                <input type="number" min="3" class="form-control" name="scan_max" placeholder="mis: 6">
+                                <div class="form-text">Batas atas pencarian K terbaik via Silhouette Score.</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Catatan</label>
+                                <div class="form-text">HAC: Single Linkage, Euclidean. Penentuan K otomatis bila tidak di-override.</div>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <button type="submit" class="btn btn-primary">Jalankan Mode Lanjutan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-light">Konfigurasi (Ringkasan Metodologi)</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 border-end">
+                        <h5>Hierarchical Agglomerative Clustering (HAC)</h5>
+                        <ul class="list-unstyled">
+                            <li>✔️ Metode: Single Linkage</li>
+                            <li>✔️ Metric: Euclidean Distance</li>
+                            <li>✔️ Tujuan: Menentukan K optimal (dendrogram + silhouette)</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>K-Medoids</h5>
+                        <ul class="list-unstyled">
+                            <li>✔️ K: otomatis dari HAC atau override manual</li>
+                            <li>✔️ Medoid: data riil (robust terhadap outlier)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
